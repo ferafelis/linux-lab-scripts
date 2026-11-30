@@ -1,0 +1,58 @@
+COUNT_FILES
+
+NAME
+
+count_files - count files, directories and symbolic links in a directory
+
+SYNOPSIS
+
+count_files DIRECTORY
+
+After launching the program, enter the desired file extension when prompted.
+
+DESCRIPTION
+
+'count_files' is a Bash script that analyzes the contents of a specified directory and all its subdirectories.
+
+It performs several operations:
+
+Counts regular files with the specified extension.
+Counts all subdirectories, excluding the target directory itself.
+Counts symbolic links.
+Calculates the total size, in bytes, of all regular files matching the specified extension.
+
+The program displays the collected statistics in the terminal.
+
+OPTIONS
+
+The program does not support additional command-line options.
+
+'DIRECTORY' specifies the directory to analyze.
+
+'EXTENSION' is entered interactively after the program starts.
+
+EXAMPLES
+
+Run the script:
+
+'count_files /home'
+
+Enter the extension:
+
+'txt'
+
+Example output:
+
+'''
+Статистика директорії /home:
+  Файли з розширенням .txt (включно з піддиректоріями): 5
+  Директорії (включно з піддиректоріями): 552
+  Символічні посилання (включно з піддиректоріями): 97
+  -------------------------
+  Разом (тільки файли): 5
+  Загальний розмір файлів: 47013 байт
+'''
+
+AUTHOR
+
+Written by Anna Lazarenko.

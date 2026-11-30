@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+
+if command -v mandb >/dev/null 2>&1; then
+    mandb -q || true
+fi
+
+echo "count-files has been installed."
+echo "Usage: count_files DIRECTORY"
+echo "Configuration: /etc/count-files.conf"
+echo "Manual: man count_files"
+
+exit 0

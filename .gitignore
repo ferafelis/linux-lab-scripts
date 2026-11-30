@@ -1,15 +1,33 @@
+# Build directories
+build/
+debian/tmp/
+debian/.debhelper/
+
 # Compiled files
 *.o
 *.exe
 
-# Temporary files
-*.tmp
-*~
-
-# IDE files
+# Editor and IDE files
 .idea/
 .vscode/
 
-# Build directories
-build/
-dist/
+# Generated DEB packages
+*.deb
+*.build
+*.buildinfo
+*.changes
+
+# Generated Debian packaging files
+debian/*.substvars
+debian/files
+debian/debhelper-build-stamp
+debian/count-files/
+
+# Generated RPM packages
+*.rpm
+*.src.rpm
+
+# Temporary files
+*.log
+*.tmp
+*~

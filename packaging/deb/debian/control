@@ -1,0 +1,19 @@
+Source: count-files
+Section: utils
+Priority: optional
+Maintainer: Anna <lazarenkoanna080@gmail.com>
+Build-Depends:
+ debhelper-compat (= 13),
+Standards-Version: 4.6.2
+
+#Vcs-Browser: https://salsa.debian.org/debian/count-files
+#Vcs-Git: https://salsa.debian.org/debian/count-files.git
+
+Package: count-files
+Architecture: all
+Depends: ${misc:Depends}
+Description: Bash script to count files in a directory
+ A Bash script that counts regular files with a specified
+ extension, directories and symbolic links in a selected
+ directory. It also calculates the total size of matching files.
+
