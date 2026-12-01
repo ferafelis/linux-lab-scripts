@@ -10,6 +10,19 @@ on:
   workflow_dispatch:
 
 jobs:
+  test:
+    name: Test count-files script
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run tests
+        run: |
+          chmod +x tests/test_count_files.sh
+          ./tests/test_count_files.sh
+
   build-rpm:
     name: Build RPM package
     runs-on: ubuntu-latest
