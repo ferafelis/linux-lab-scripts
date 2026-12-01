@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - main
+    tags:
+      - "v*"
   pull_request:
     branches:
       - main
@@ -71,7 +73,7 @@ jobs:
           cp ~/rpmbuild/RPMS/noarch/*.rpm artifacts/rpm/
 
       - name: Upload RPM artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: count-files-rpm-fedora-${{ matrix.fedora }}
           path: artifacts/rpm/*.rpm
@@ -119,7 +121,31 @@ jobs:
           cp ../count-files_2.0_all.deb ../artifacts/
 
       - name: Upload DEB artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: count-files-deb-ubuntu-${{ matrix.ubuntu }}
           path: build/deb/artifacts/*.deb
+  release:
+    name: Create GitHub Release
+    needs: [build-rpm, build-deb]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download all packages
+        uses: actions/download-artifact@v8
+        with:
+          pattern: count-files-*
+          path: release-assets
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v3
+        with:
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            release-assets/**/*.rpm
+            release-assets/**/*.deb
