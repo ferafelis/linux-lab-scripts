@@ -25,13 +25,20 @@ jobs:
 
   build-rpm:
     name: Build RPM package
+    needs: test
     runs-on: ubuntu-latest
-    container: fedora:latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        fedora: ["44", "45"]
+
+    container: fedora:${{ matrix.fedora }}
 
     steps:
       - name: Install dependencies
         run: |
-          dnf install -y rpm-build rpmdevtools tar
+          dnf install -y rpm-build rpmdevtools tar git nodejs
 
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -60,12 +67,18 @@ jobs:
       - name: Upload RPM artifact
         uses: actions/upload-artifact@v4
         with:
-          name: count-files-rpm
+          name: count-files-rpm-fedora-${{ matrix.fedora }}
           path: artifacts/rpm/*.rpm
 
   build-deb:
     name: Build DEB package
-    runs-on: ubuntu-latest
+    needs: test
+    runs-on: ubuntu-${{ matrix.ubuntu }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        ubuntu: ["22.04", "24.04"]
 
     steps:
       - name: Checkout repository
@@ -96,5 +109,5 @@ jobs:
       - name: Upload DEB artifact
         uses: actions/upload-artifact@v4
         with:
-          name: count-files-deb
+          name: count-files-deb-ubuntu-${{ matrix.ubuntu }}
           path: build/deb/artifacts/*.deb
