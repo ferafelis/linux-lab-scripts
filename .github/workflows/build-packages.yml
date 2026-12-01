@@ -16,7 +16,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Run tests
         run: |
@@ -36,12 +36,18 @@ jobs:
     container: fedora:${{ matrix.fedora }}
 
     steps:
+      - name: Cache RPM dependencies
+        uses: actions/cache@v5
+        with:
+          path: /var/cache/dnf
+          key: dnf-fedora-${{ matrix.fedora }}
+
       - name: Install dependencies
         run: |
-          dnf install -y rpm-build rpmdevtools tar git nodejs
+          dnf --setopt=keepcache=True install -y rpm-build rpmdevtools tar git nodejs
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Prepare RPM build tree
         run: |
@@ -65,7 +71,7 @@ jobs:
           cp ~/rpmbuild/RPMS/noarch/*.rpm artifacts/rpm/
 
       - name: Upload RPM artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: count-files-rpm-fedora-${{ matrix.fedora }}
           path: artifacts/rpm/*.rpm
@@ -82,7 +88,13 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+
+      - name: Cache DEB dependencies
+        uses: actions/cache@v5
+        with:
+          path: /var/cache/apt/archives
+          key: apt-ubuntu-${{ matrix.ubuntu }}
 
       - name: Install dependencies
         run: |
@@ -107,7 +119,7 @@ jobs:
           cp ../count-files_2.0_all.deb ../artifacts/
 
       - name: Upload DEB artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: count-files-deb-ubuntu-${{ matrix.ubuntu }}
           path: build/deb/artifacts/*.deb
