@@ -130,16 +130,18 @@ pipeline {
     }
 
     post {
-        success {
-            archiveArtifacts artifacts: 'packages/*.rpm,packages/*.deb',
-                 fingerprint: true
-            echo 'Build completed successfully!'
-        }
-        failure {
-            echo 'Build failed!'
-        }
-        always {
-            cleanWs()
-        }
+    success {
+        archiveArtifacts artifacts: 'packages/*.rpm,packages/*.deb',
+                         fingerprint: true
+        echo 'Build completed successfully!'
     }
+
+    failure {
+        echo 'Build failed!'
+    }
+
+    cleanup {
+        cleanWs()
+    }
+}
 }
