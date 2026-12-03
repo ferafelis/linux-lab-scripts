@@ -7,6 +7,7 @@ CONFIG_FILE="/etc/count-files.conf"
 DEFAULT_EXTENSION="txt"
 
 if [ -f "$CONFIG_FILE" ]; then
+    # shellcheck source=/dev/null
     source "$CONFIG_FILE"
 fi
 

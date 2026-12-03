@@ -21,7 +21,21 @@ pipeline {
                 sh 'bash tests/test_count_files.sh'
             }
         }
-
+stage('Static Analysis') {
+    agent {
+        docker {
+            image 'koalaman/shellcheck:stable'
+            args '-u root'
+            reuseNode true
+        }
+    }
+    steps {
+        sh '''
+            shellcheck count_files.sh
+            shellcheck tests/test_count_files.sh
+        '''
+    }
+}
         stage('Build RPM') {
             agent {
                 docker {
