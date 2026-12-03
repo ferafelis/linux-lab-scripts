@@ -1,6 +1,7 @@
 pipeline {
-    agent any
-
+    agent {
+    label 'built-in'
+}
     environment {
         PACKAGE_NAME = 'count-files'
         PACKAGE_VERSION = '2.0'
@@ -16,9 +17,8 @@ pipeline {
 
         stage('Test Script') {
             steps {
-                sh 'chmod +x count_files.sh'
                 sh 'bash -n count_files.sh'
-                sh './count_files.sh'
+                sh 'bash tests/test_count_files.sh'
             }
         }
 
@@ -27,6 +27,7 @@ pipeline {
                 docker {
                     image 'fedora:latest'
                     args '-u root'
+                    reuseNode true
                 }
             }
             steps {
@@ -56,6 +57,7 @@ pipeline {
                 docker {
                     image 'ubuntu:latest'
                     args '-u root'
+                    reuseNode true
                 }
             }
             steps {
@@ -80,6 +82,7 @@ pipeline {
                 docker {
                     image 'oraclelinux:8'
                     args '-u root'
+                    reuseNode true
                 }
             }
             steps {
@@ -104,6 +107,7 @@ pipeline {
                 docker {
                     image 'ubuntu:latest'
                     args '-u root'
+                    reuseNode true
                 }
             }
             steps {
@@ -127,7 +131,8 @@ pipeline {
 
     post {
         success {
-            archiveArtifacts artifacts: '*.rpm, *.deb'
+            archiveArtifacts artifacts: 'packages/*.rpm,packages/*.deb',
+                 fingerprint: true
             echo 'Build completed successfully!'
         }
         failure {
