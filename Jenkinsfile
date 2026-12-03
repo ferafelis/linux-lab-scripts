@@ -1,0 +1,140 @@
+pipeline {
+    agent any
+
+    environment {
+        PACKAGE_NAME = 'count-files'
+        PACKAGE_VERSION = '2.0'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+                sh 'ls -la'
+            }
+        }
+
+        stage('Test Script') {
+            steps {
+                sh 'chmod +x count_files.sh'
+                sh 'bash -n count_files.sh'
+                sh './count_files.sh'
+            }
+        }
+
+        stage('Build RPM') {
+            agent {
+                docker {
+                    image 'fedora:latest'
+                    args '-u root'
+                }
+            }
+            steps {
+                sh '''
+                    dnf install -y rpm-build tar gzip
+                    mkdir -p "$HOME/rpmbuild"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
+                    mkdir -p build/rpm/SOURCES/count-files-2.0
+                    mkdir -p packages
+
+                    cp count_files.sh count-files.conf count_files.1 \
+                        build/rpm/SOURCES/count-files-2.0/
+                    tar -czf build/rpm/count-files-2.0.tar.gz \
+                        -C build/rpm/SOURCES count-files-2.0
+                    cp build/rpm/count-files-2.0.tar.gz \
+                        "$HOME/rpmbuild/SOURCES/"
+                    cp packaging/rpm/count-files.spec \
+                        "$HOME/rpmbuild/SPECS/"
+                    rpmbuild -ba "$HOME/rpmbuild/SPECS/count-files.spec"
+                    cp "$HOME/rpmbuild/RPMS/noarch/"*.rpm packages/
+                    ls -lh packages/
+                '''
+            }
+        }
+
+        stage('Build DEB') {
+            agent {
+                docker {
+                    image 'ubuntu:latest'
+                    args '-u root'
+                }
+            }
+            steps {
+                sh '''
+                    apt-get update
+                    apt-get install -y build-essential debhelper devscripts fakeroot dpkg-dev
+                    mkdir -p build/deb/count-files-2.0
+                    mkdir -p packages
+                    cp count_files.sh build/deb/count-files-2.0/count_files
+                    cp count-files.conf count_files.1 build/deb/count-files-2.0/
+                    cp -r packaging/deb/debian build/deb/count-files-2.0/
+                    cd build/deb/count-files-2.0
+                    dpkg-buildpackage -us -uc -b
+                    cp ../*.deb "$WORKSPACE/packages/"
+                    ls -lh "$WORKSPACE/packages/"
+                '''
+            }
+        }
+
+        stage('Test RPM Installation') {
+            agent {
+                docker {
+                    image 'oraclelinux:8'
+                    args '-u root'
+                }
+            }
+            steps {
+                sh '''
+                    ls -lh "$WORKSPACE"/packages/*.rpm
+                    rpm -ivh "$WORKSPACE"/packages/count-files-2.0-1.noarch.rpm
+                    rpm -q count-files
+                    TEST_DIR=$(mktemp -d)
+                    trap 'rm -rf "$TEST_DIR"' EXIT
+                    touch "$TEST_DIR/file1.txt"
+                    touch "$TEST_DIR/file2.txt"
+                    touch "$TEST_DIR/file3.pdf"
+                    OUTPUT=$(printf 'txt\\n' | count_files "$TEST_DIR")
+                    echo "$OUTPUT" | grep -F \
+                        "Файли з розширенням .txt (включно з піддиректоріями): 2"
+                '''
+            }
+        }
+
+        stage('Test DEB Installation') {
+            agent {
+                docker {
+                    image 'ubuntu:latest'
+                    args '-u root'
+                }
+            }
+            steps {
+                sh '''
+                    ls -lh "$WORKSPACE"/packages/*.deb
+                    dpkg -i "$WORKSPACE"/packages/count-files_2.0*.deb
+                    dpkg -s count-files
+                    TEST_DIR=$(mktemp -d)
+                    trap 'rm -rf "$TEST_DIR"' EXIT
+                    touch "$TEST_DIR/file1.txt"
+                    touch "$TEST_DIR/file2.txt"
+                    touch "$TEST_DIR/file3.pdf"
+                    OUTPUT=$(printf 'txt\\n' | count_files "$TEST_DIR")
+                    echo "$OUTPUT" | grep -F \
+                        "Файли з розширенням .txt (включно з піддиректоріями): 2"
+
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            archiveArtifacts artifacts: '*.rpm, *.deb'
+            echo 'Build completed successfully!'
+        }
+        failure {
+            echo 'Build failed!'
+        }
+        always {
+            cleanWs()
+        }
+    }
+}
