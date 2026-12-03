@@ -37,59 +37,76 @@ pipeline {
 
                    '''
             }
-        }
+       }
+        stage('Build Packages') {
+            parallel {
+                stage('Build RPM') {
+                    agent {
+                        docker {
+                            image 'fedora:latest'
+                            args '-u root'
+                            reuseNode true
+                        }
+                    }
+                    steps {
+                        sh '''
+                            dnf install -y rpm-build tar gzip
+                            mkdir -p "$HOME/rpmbuild"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
+                            mkdir -p build/rpm/SOURCES/count-files-2.0
+                            mkdir -p packages/rpm
 
-        stage('Build RPM') {
-            agent {
-                docker {
-                    image 'fedora:latest'
-                    args '-u root'
-                    reuseNode true
+                            cp count_files.sh count-files.conf count_files.1 \
+                                build/rpm/SOURCES/count-files-2.0/
+                            tar -czf build/rpm/count-files-2.0.tar.gz \
+                                -C build/rpm/SOURCES count-files-2.0
+                            cp build/rpm/count-files-2.0.tar.gz \
+                                "$HOME/rpmbuild/SOURCES/"
+                            cp packaging/rpm/count-files.spec \
+                                "$HOME/rpmbuild/SPECS/"
+                            rpmbuild -ba "$HOME/rpmbuild/SPECS/count-files.spec"
+                            cp "$HOME/rpmbuild/RPMS/noarch/"*.rpm packages/rpm/
+                            ls -lh packages/rpm/
+                        '''
+                    }
+                }
+
+                stage('Build DEB') {
+                    agent {
+                        docker {
+                            image 'ubuntu:latest'
+                            args '-u root'
+                            reuseNode true
+                        }
+                    }
+                    steps {
+                        sh '''
+                            apt-get update
+                            apt-get install -y build-essential debhelper devscripts fakeroot dpkg-dev
+                            mkdir -p build/deb/count-files-2.0
+                            mkdir -p packages/deb
+                            cp count_files.sh build/deb/count-files-2.0/count_files
+                            cp count-files.conf count_files.1 build/deb/count-files-2.0/
+                            cp -r packaging/deb/debian build/deb/count-files-2.0/
+                            cd build/deb/count-files-2.0
+                            dpkg-buildpackage -us -uc -b
+                            cp ../*.deb "$WORKSPACE/packages/deb/"
+                            ls -lh "$WORKSPACE/packages/deb/"
+                        '''
+                    }
                 }
             }
+        }
+
+        stage('Collect Packages') {
             steps {
                 sh '''
-                    dnf install -y rpm-build tar gzip
-                    mkdir -p "$HOME/rpmbuild"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
-                    mkdir -p build/rpm/SOURCES/count-files-2.0
                     mkdir -p packages
 
-                    cp count_files.sh count-files.conf count_files.1 \
-                        build/rpm/SOURCES/count-files-2.0/
-                    tar -czf build/rpm/count-files-2.0.tar.gz \
-                        -C build/rpm/SOURCES count-files-2.0
-                    cp build/rpm/count-files-2.0.tar.gz \
-                        "$HOME/rpmbuild/SOURCES/"
-                    cp packaging/rpm/count-files.spec \
-                        "$HOME/rpmbuild/SPECS/"
-                    rpmbuild -ba "$HOME/rpmbuild/SPECS/count-files.spec"
-                    cp "$HOME/rpmbuild/RPMS/noarch/"*.rpm packages/
+                    cp packages/rpm/*.rpm packages/
+                    cp packages/deb/*.deb packages/
+
+                    echo "Collected packages:"
                     ls -lh packages/
-                '''
-            }
-        }
-
-        stage('Build DEB') {
-            agent {
-                docker {
-                    image 'ubuntu:latest'
-                    args '-u root'
-                    reuseNode true
-                }
-            }
-            steps {
-                sh '''
-                    apt-get update
-                    apt-get install -y build-essential debhelper devscripts fakeroot dpkg-dev
-                    mkdir -p build/deb/count-files-2.0
-                    mkdir -p packages
-                    cp count_files.sh build/deb/count-files-2.0/count_files
-                    cp count-files.conf count_files.1 build/deb/count-files-2.0/
-                    cp -r packaging/deb/debian build/deb/count-files-2.0/
-                    cd build/deb/count-files-2.0
-                    dpkg-buildpackage -us -uc -b
-                    cp ../*.deb "$WORKSPACE/packages/"
-                    ls -lh "$WORKSPACE/packages/"
                 '''
             }
         }
