@@ -25,7 +25,6 @@ stage('Static Analysis') {
     agent {
         docker {
             image 'koalaman/shellcheck:stable'
-            args '-u root'
             reuseNode true
         }
     }
