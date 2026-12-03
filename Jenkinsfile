@@ -88,7 +88,7 @@ pipeline {
             steps {
                 sh '''
                     ls -lh "$WORKSPACE"/packages/*.rpm
-                    rpm -ivh "$WORKSPACE"/packages/count-files-2.0-1.noarch.rpm
+                    rpm -ivh "$WORKSPACE"/packages/count-files-2.0-1*.noarch.rpm
                     rpm -q count-files
                     TEST_DIR=$(mktemp -d)
                     trap 'rm -rf "$TEST_DIR"' EXIT
