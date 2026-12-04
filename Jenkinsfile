@@ -4,13 +4,17 @@ pipeline {
 }
     environment {
         PACKAGE_NAME = 'count-files'
-        PACKAGE_VERSION = '2.0'
     }
 
     stages {
         stage('Checkout') {
             steps {
                 checkout scm
+                script {
+                    env.PACKAGE_VERSION = readFile('VERSION').trim()
+                    echo "Building ${env.PACKAGE_NAME} version ${env.PACKAGE_VERSION}"
+                }
+
                 sh 'ls -la'
             }
         }
@@ -52,18 +56,21 @@ pipeline {
                         sh '''
                             dnf install -y rpm-build tar gzip
                             mkdir -p "$HOME/rpmbuild"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
-                            mkdir -p build/rpm/SOURCES/count-files-2.0
+                            mkdir -p "build/rpm/SOURCES/count-files-${PACKAGE_VERSION}"
                             mkdir -p packages/rpm
 
                             cp count_files.sh count-files.conf count_files.1 \
-                                build/rpm/SOURCES/count-files-2.0/
-                            tar -czf build/rpm/count-files-2.0.tar.gz \
-                                -C build/rpm/SOURCES count-files-2.0
-                            cp build/rpm/count-files-2.0.tar.gz \
-                                "$HOME/rpmbuild/SOURCES/"
+                            "build/rpm/SOURCES/count-files-${PACKAGE_VERSION}/"
+
+                            tar -czf "build/rpm/count-files-${PACKAGE_VERSION}.tar.gz" \
+                            -C build/rpm/SOURCES "count-files-${PACKAGE_VERSION}"
+
+                            cp "build/rpm/count-files-${PACKAGE_VERSION}.tar.gz" \
+                            "$HOME/rpmbuild/SOURCES/"
                             cp packaging/rpm/count-files.spec \
                                 "$HOME/rpmbuild/SPECS/"
-                            rpmbuild -ba "$HOME/rpmbuild/SPECS/count-files.spec"
+                            rpmbuild --define "pkg_version ${PACKAGE_VERSION}" \
+                                -ba "$HOME/rpmbuild/SPECS/count-files.spec"
                             cp "$HOME/rpmbuild/RPMS/noarch/"*.rpm packages/rpm/
                             ls -lh packages/rpm/
                         '''
@@ -82,12 +89,20 @@ pipeline {
                         sh '''
                             apt-get update
                             apt-get install -y build-essential debhelper devscripts fakeroot dpkg-dev
-                            mkdir -p build/deb/count-files-2.0
+                            mkdir -p build/deb/count-files-${PACKAGE_VERSION}
                             mkdir -p packages/deb
-                            cp count_files.sh build/deb/count-files-2.0/count_files
-                            cp count-files.conf count_files.1 build/deb/count-files-2.0/
-                            cp -r packaging/deb/debian build/deb/count-files-2.0/
-                            cd build/deb/count-files-2.0
+                            cp count_files.sh build/deb/count-files-${PACKAGE_VERSION}/count_files
+                            cp count-files.conf count_files.1 build/deb/count-files-${PACKAGE_VERSION}/
+                            cp -r packaging/deb/debian "build/deb/count-files-${PACKAGE_VERSION}/"
+                            cd "build/deb/count-files-${PACKAGE_VERSION}"
+                            CURRENT_DEB_VERSION=$(dpkg-parsechangelog --show-field Version)
+
+                            if [ "$CURRENT_DEB_VERSION" != "$PACKAGE_VERSION" ]; then
+                                dch --newversion "$PACKAGE_VERSION" \
+                                    --distribution unstable \
+                                    --force-distribution \
+                                    "Automated package build"
+                            fi
                             dpkg-buildpackage -us -uc -b
                             cp ../*.deb "$WORKSPACE/packages/deb/"
                             ls -lh "$WORKSPACE/packages/deb/"
@@ -128,7 +143,7 @@ pipeline {
             steps {
                 sh '''
                     ls -lh "$WORKSPACE"/packages/*.rpm
-                    rpm -ivh "$WORKSPACE"/packages/count-files-2.0-1*.noarch.rpm
+                    rpm -ivh "$WORKSPACE"/packages/count-files-"${PACKAGE_VERSION}"-*.noarch.rpm
                     rpm -q count-files
                     TEST_DIR=$(mktemp -d)
                     trap 'rm -rf "$TEST_DIR"' EXIT
@@ -153,7 +168,7 @@ pipeline {
             steps {
                 sh '''
                     ls -lh "$WORKSPACE"/packages/*.deb
-                    dpkg -i "$WORKSPACE"/packages/count-files_2.0*.deb
+                    dpkg -i "$WORKSPACE"/packages/count-files_"${PACKAGE_VERSION}"_*.deb
                     dpkg -s count-files
                     TEST_DIR=$(mktemp -d)
                     trap 'rm -rf "$TEST_DIR"' EXIT

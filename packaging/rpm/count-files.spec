@@ -1,5 +1,5 @@
 Name:           count-files
-Version:        2.0
+Version:        %{pkg_version}
 Release:        1%{?dist}
 Summary:        Script to count files in a directory
 
@@ -51,8 +51,8 @@ echo "Usage: count_files DIRECTORY"
 echo "Manual: man count_files"
 
 %changelog
-* Wed Nov 18 2026 Your Name <lazarenkoanna080@gmail.com> - 2.0-1
+* Wed Nov 18 2026 Anna Lazarenko <lazarenkoanna080@gmail.com> - 2.0-1
 - Added support for a configurable default file extension
 
-* Mon Nov 16 2026 Your Name <lazarenkoanna080@gmail.com> - 1.0-1
+* Mon Nov 16 2026 Anna Lazarenko <lazarenkoanna080@gmail.com> - 1.0-1
 - Initial package release

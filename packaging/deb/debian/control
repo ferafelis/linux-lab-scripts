@@ -1,7 +1,7 @@
 Source: count-files
 Section: utils
 Priority: optional
-Maintainer: Anna <lazarenkoanna080@gmail.com>
+Maintainer: Anna Lazarenko <lazarenkoanna080@gmail.com>
 Build-Depends:
  debhelper-compat (= 13),
 Standards-Version: 4.6.2
