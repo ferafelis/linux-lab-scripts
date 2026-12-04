@@ -167,17 +167,53 @@ pipeline {
                 '''
             }
         }
+
+        stage('Fix Workspace Permissions') {
+            agent {
+                docker {
+                    image 'ubuntu:24.04'
+                    args '-u root'
+                    reuseNode true
+                }
+            }
+            steps {
+                sh '''
+                    chown -R 1000:1000 "$WORKSPACE"
+                '''
+            }
+        }
     }
 
     post {
     success {
         archiveArtifacts artifacts: 'packages/*.rpm,packages/*.deb',
                          fingerprint: true
+
         echo 'Build completed successfully!'
+
+        emailext(
+            subject: "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+            body: """Build succeeded.
+
+Job: ${env.JOB_NAME}
+Build: #${env.BUILD_NUMBER}
+URL: ${env.BUILD_URL}""",
+            to: 'lazarenkoanna001@gmail.com'
+        )
     }
 
     failure {
         echo 'Build failed!'
+
+        emailext(
+            subject: "FAILURE: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+            body: """Build failed.
+
+Job: ${env.JOB_NAME}
+Build: #${env.BUILD_NUMBER}
+URL: ${env.BUILD_URL}""",
+            to: 'lazarenkoanna001@gmail.com'
+        )
     }
 
     cleanup {
