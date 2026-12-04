@@ -98,6 +98,13 @@ pipeline {
         }
 
         stage('Collect Packages') {
+            agent {
+                docker {
+                    image 'ubuntu:24.04'
+                    args '-u root'
+                    reuseNode true
+                }
+            }
             steps {
                 sh '''
                     mkdir -p packages
@@ -105,7 +112,6 @@ pipeline {
                     cp packages/rpm/*.rpm packages/
                     cp packages/deb/*.deb packages/
 
-                    echo "Collected packages:"
                     ls -lh packages/
                 '''
             }
