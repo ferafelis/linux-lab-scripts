@@ -53,24 +53,28 @@ jobs:
 
       - name: Prepare RPM build tree
         run: |
+          PACKAGE_VERSION=$(cat VERSION)
+          echo "PACKAGE_VERSION=$PACKAGE_VERSION" >> "$GITHUB_ENV"
+
           rpmdev-setuptree
 
-          mkdir -p ~/rpmbuild/SOURCES/count-files-2.0
+          mkdir -p "$HOME/rpmbuild/SOURCES/count-files-${PACKAGE_VERSION}"
 
           cp count_files.sh count-files.conf count_files.1 \
-            ~/rpmbuild/SOURCES/count-files-2.0/
+            "$HOME/rpmbuild/SOURCES/count-files-${PACKAGE_VERSION}/"
 
-          tar -czf ~/rpmbuild/SOURCES/count-files-2.0.tar.gz \
-            -C ~/rpmbuild/SOURCES count-files-2.0
+          tar -czf "$HOME/rpmbuild/SOURCES/count-files-${PACKAGE_VERSION}.tar.gz" \
+            -C "$HOME/rpmbuild/SOURCES" "count-files-${PACKAGE_VERSION}"
 
-          cp packaging/rpm/count-files.spec ~/rpmbuild/SPECS/
+          cp packaging/rpm/count-files.spec "$HOME/rpmbuild/SPECS/"
 
       - name: Build RPM
         run: |
-          rpmbuild -ba ~/rpmbuild/SPECS/count-files.spec
+          rpmbuild --define "pkg_version ${PACKAGE_VERSION}" \
+            -ba "$HOME/rpmbuild/SPECS/count-files.spec"
 
           mkdir -p artifacts/rpm
-          cp ~/rpmbuild/RPMS/noarch/*.rpm artifacts/rpm/
+          cp "$HOME"/rpmbuild/RPMS/noarch/*.rpm artifacts/rpm/
 
       - name: Upload RPM artifact
         uses: actions/upload-artifact@v7
@@ -105,20 +109,35 @@ jobs:
 
       - name: Prepare DEB build directory
         run: |
-          mkdir -p build/deb/count-files-2.0
+          PACKAGE_VERSION=$(cat VERSION)
+          echo "PACKAGE_VERSION=$PACKAGE_VERSION" >> "$GITHUB_ENV"
 
-          cp count_files.sh build/deb/count-files-2.0/count_files
-          cp count-files.conf count_files.1 build/deb/count-files-2.0/
+          mkdir -p "build/deb/count-files-${PACKAGE_VERSION}"
 
-          cp -r packaging/deb/debian build/deb/count-files-2.0/
+          cp count_files.sh "build/deb/count-files-${PACKAGE_VERSION}/count_files"
+          cp count-files.conf count_files.1 "build/deb/count-files-${PACKAGE_VERSION}/"
+
+          cp -r packaging/deb/debian "build/deb/count-files-${PACKAGE_VERSION}/"
+
+          CURRENT_DEB_VERSION=$(dpkg-parsechangelog \
+            --file="build/deb/count-files-${PACKAGE_VERSION}/debian/changelog" \
+            --show-field Version)
+
+          if [ "$CURRENT_DEB_VERSION" != "$PACKAGE_VERSION" ]; then
+            cd "build/deb/count-files-${PACKAGE_VERSION}"
+            dch --newversion "$PACKAGE_VERSION" \
+              --distribution unstable \
+              --force-distribution \
+              "Automated package build"
+          fi
 
       - name: Build DEB
         run: |
-          cd build/deb/count-files-2.0
+          cd "build/deb/count-files-${PACKAGE_VERSION}"
           dpkg-buildpackage -us -uc -b
 
           mkdir -p ../artifacts
-          cp ../count-files_2.0_all.deb ../artifacts/
+          cp "../count-files_${PACKAGE_VERSION}_all.deb" ../artifacts/
 
       - name: Upload DEB artifact
         uses: actions/upload-artifact@v7
